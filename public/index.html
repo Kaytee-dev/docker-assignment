@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>URL Shortener</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <style>
+    :root { --bg:#F4F5FA; --ink:#14181F; --muted:#5B6472; --accent:#4338CA; --line:#E3E6EE; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--ink);
+      font-family: Inter, system-ui, sans-serif;
+      background: radial-gradient(ellipse 70% 360px at 50% 0, rgba(67,56,202,.16), rgba(67,56,202,0) 70%), var(--bg);
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background: radial-gradient(circle, #BFC5D6 1px, transparent 1.5px) 0 0 / 24px 24px;
+      -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 35%, #000 40%, transparent 100%);
+      mask-image: radial-gradient(ellipse 90% 80% at 50% 35%, #000 40%, transparent 100%);
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .wrap { position: relative; z-index: 1; max-width: 880px; margin: 0 auto; padding: 48px 24px; display: flex; flex-direction: column; gap: 28px; }
+
+    header { display: flex; align-items: center; gap: 14px; }
+    .logo { width: 44px; height: 44px; flex: none; border-radius: 12px; background: var(--accent); display: flex; align-items: center; justify-content: center; }
+    h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
+    header p { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+
+    .card { background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 1px 2px rgba(20,24,31,.06), 0 4px 16px rgba(20,24,31,.05); display: flex; flex-direction: column; gap: 16px; }
+    h2 { margin: 0; font-size: 18px; font-weight: 600; }
+
+    form { display: flex; flex-direction: column; gap: 8px; }
+    label { font-size: 14px; font-weight: 600; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; }
+    input { flex: 1; min-width: 0; height: 48px; padding: 0 16px; font: inherit; font-size: 16px; border: 1px solid #C9CEDA; border-radius: 10px; color: var(--ink); background: #fff; }
+    input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .btn { height: 48px; padding: 0 28px; font: inherit; font-size: 15px; font-weight: 600; color: #fff; background: var(--accent); border: 0; border-radius: 10px; cursor: pointer; }
+    .btn-outline { height: 44px; padding: 0 20px; font-size: 14px; color: var(--accent); background: #fff; border: 1px solid var(--accent); }
+
+    #result { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; background: #EEF0FF; border-radius: 10px; }
+    #result:empty { display: none; }
+    #result.error { background: #FDECEE; color: #B00020; font-weight: 500; }
+    #result .label { font-size: 13px; font-weight: 600; color: #3730A3; }
+    #result a { font-size: 15px; font-weight: 600; word-break: break-all; }
+    #result .btn { margin-left: auto; }
+
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+    td { padding: 14px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    td.orig { color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; padding: 10px 12px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); background: var(--bg); border-bottom: 1px solid var(--line); }
+    tbody tr:last-child td { border-bottom: 0; }
+    td.clicks, th.clicks { text-align: right; }
+    td.clicks { font-weight: 600; }
+    td.short a { font-weight: 600; }
+    td.created { color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+
+    /* @media (max-width: 640px) {
+      .wrap { padding: 28px 16px; gap: 20px; }
+      h1 { font-size: 24px; }
+      .card { padding: 18px; }
+      .row { flex-direction: column; }
+      .btn { width: 100%; }
+      #result .btn { margin-left: 0; }
+      thead { display: none; }
+      table, tbody, tr, td { display: block; width: 100%; }
+      tr { padding: 12px 0; border-bottom: 1px solid var(--line); }
+      tbody tr:last-child { border-bottom: 0; }
+      td { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border: 0; text-align: right; }
+      td::before { content: attr(data-label); flex: none; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); text-align: left; }
+      td.short a, td.orig { overflow-wrap: anywhere; }
+    } */
+
+    @media (max-width: 640px) {
+      .wrap { padding: 28px 16px; gap: 20px; }
+      h1 { font-size: 24px; }
+      .card { padding: 18px; }
+      .row { flex-direction: column; }
+      input { flex: none; width: 100%; }
+      .btn { width: 100%; }
+      #result .btn { margin-left: 0; }
+      table { min-width: 720px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+      </div>
+      <div>
+        <h1>URL Shortener</h1>
+        <p>Paste a long link, get a short one.</p>
+      </div>
+    </header>
+
+    <section class="card">
+      <form id="form">
+        <label for="url">Long URL</label>
+        <div class="row">
+          <input id="url" type="text" placeholder="https://example.com/very/long/url" required>
+          <button class="btn" type="submit">Shorten</button>
+        </div>
+      </form>
+      <div id="result"></div>
+    </section>
+
+    <section class="card">
+      <h2>Your links</h2>
+      <div class=""table-wrap>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" style="width:26%">Short link</th>
+            <th scope="col" style="width:40%">Original URL</th>
+            <th scope="col" class="clicks" style="width:10%">Clicks</th>
+            <th scope="col" style="width:24%">Created</th>
+          </tr>
+        </thead>
+        <tbody id="links"></tbody>
+      </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const form = document.getElementById('form');
+    const urlInput = document.getElementById('url');
+    const result = document.getElementById('result');
+    const tbody = document.getElementById('links');
+
+    const showError = (msg) => {
+      result.className = 'error';
+      result.textContent = msg;
+    };
+
+    const showResult = (shortUrl) => {
+      result.className = '';
+      result.textContent = '';
+      const label = document.createElement('span');
+      label.className = 'label';
+      label.textContent = 'Your short link';
+      const a = document.createElement('a');
+      a.href = shortUrl;
+      a.target = '_blank';
+      a.textContent = shortUrl;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-outline';
+      btn.textContent = 'Copy';
+      btn.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(shortUrl);
+          btn.textContent = 'Copied';
+        } catch {
+          btn.textContent = 'Copy failed';
+        }
+      };
+      result.append(label, a, btn);
+    };
+
+    const cell = (className, label) => {
+      const td = document.createElement('td');
+      td.className = className;
+      td.dataset.label = label;
+      return td;
+    };
+
+    const loadLinks = async () => {
+      const res = await fetch('/api/links');
+      const links = await res.json();
+      tbody.textContent = '';
+      for (const l of links) {
+        const tr = document.createElement('tr');
+
+        const short = cell('short', 'Short link');
+        const a = document.createElement('a');
+        a.href = l.shortUrl;
+        a.target = '_blank';
+        a.textContent = l.shortUrl.replace(/^https?:\/\//, '');
+        short.appendChild(a);
+
+        const orig = cell('orig', 'Original URL');
+        orig.textContent = l.url;
+        orig.title = l.url;
+
+        const clicks = cell('clicks', 'Clicks');
+        clicks.textContent = l.clicks;
+
+        const created = cell('created', 'Created');
+        created.textContent = new Date(l.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+
+        tr.append(short, orig, clicks, created);
+        tbody.appendChild(tr);
+      }
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const res = await fetch('/api/shorten', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: urlInput.value.trim() })
+        });
+        const data = await res.json();
+        if (!res.ok) return showError(data.error || 'Something went wrong');
+        showResult(data.shortUrl);
+        urlInput.value = '';
+        loadLinks();
+      } catch {
+        showError('Could not reach the server');
+      }
+    });
+
+    window.addEventListener('focus', loadLinks);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) loadLinks();
+    });
+
+    const refreshAfterClick = (e) => {
+      if (e.target.closest('a[target="_blank"]')) setTimeout(loadLinks, 500);
+    };
+    document.addEventListener('click', refreshAfterClick);
+    document.addEventListener('auxclick', refreshAfterClick);
+    
+    loadLinks();
+  </script>
+</body>
+</html>
